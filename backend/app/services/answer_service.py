@@ -1,7 +1,11 @@
 
+import logging
+
 from collections.abc import Callable
 from datetime import date
 from threading import Lock
+
+import httpx
 
 from fastapi import HTTPException
 from google.genai import errors as genai_errors
@@ -21,9 +25,10 @@ from app.services import evaluation_service
 from app.services.profile_service import require_profile
 
 
+logger = logging.getLogger("uvicorn.error")
+
 ProviderFactory = Callable[[], LLMProvider]
 
-# Fixed-size locks avoid unbounded memory growth.
 _evaluation_locks = tuple(
     Lock() for _ in range(64)
 )
@@ -119,14 +124,12 @@ def _evaluate_if_needed(
     provider_factory: ProviderFactory,
 ) -> AnswerResponse:
     answer_id = answer.id
-    question_id = question.id
 
     lock = _evaluation_locks[
         answer_id % len(_evaluation_locks)
     ]
 
-    # End the current read transaction before checking
-    # for an evaluation produced by another request.
+    # Release any existing read transaction.
     db.commit()
 
     with lock:
@@ -138,40 +141,26 @@ def _evaluate_if_needed(
         if existing is not None:
             return _build_response(db, answer)
 
-        # Release the database transaction before
-        # performing network I/O.
-        db.commit()
-
-        question_data = db.get(
-            Question,
-            question_id,
-        )
-        answer_data = db.get(
-            Answer,
-            answer_id,
-        )
-
-        if question_data is None or answer_data is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Question or answer not found",
-            )
-
-        # Load all data needed by the prompt and detach
-        # these read-only objects before the AI call.
+        # Construct the prompt while ORM objects
+        # are still attached to the session.
         prompt = evaluation_service.build_evaluation_prompt(
-            question_data,
-            answer_data,
+            question,
+            answer,
         )
 
-        db.expunge(question_data)
-        db.expunge(answer_data)
+        # Release the database transaction before
+        # making the external AI request.
         db.commit()
 
         try:
             provider = provider_factory()
 
         except ValueError as exc:
+            logger.error(
+                "AI configuration error: answer_id=%s",
+                answer_id,
+            )
+
             raise _evaluation_error(
                 503,
                 "AI_NOT_CONFIGURED",
@@ -180,15 +169,21 @@ def _evaluate_if_needed(
             ) from exc
 
         try:
-            evaluation = (
-                evaluation_service.evaluate_answer(
-                    question_data,
-                    answer_data,
-                    provider,
-                )
+            evaluation = evaluation_service.evaluate_prompt(
+                answer_id=answer_id,
+                prompt=prompt,
+                provider=provider,
             )
 
         except genai_errors.APIError as exc:
+            logger.error(
+                "Gemini evaluation failed: "
+                "answer_id=%s, code=%s, status=%s",
+                answer_id,
+                exc.code,
+                getattr(exc, "status", "Unknown"),
+            )
+
             if exc.code == 429:
                 raise _evaluation_error(
                     429,
@@ -210,7 +205,18 @@ def _evaluate_if_needed(
                 answer_id,
             ) from exc
 
-        except (TimeoutError, OSError) as exc:
+        except (
+            httpx.TransportError,
+            TimeoutError,
+            OSError,
+        ) as exc:
+            logger.error(
+                "AI connection error: "
+                "answer_id=%s, exception=%s",
+                answer_id,
+                type(exc).__name__,
+            )
+
             raise _evaluation_error(
                 503,
                 "AI_CONNECTION_ERROR",
@@ -221,7 +227,18 @@ def _evaluate_if_needed(
                 answer_id,
             ) from exc
 
-        except (ValueError, TypeError, RuntimeError) as exc:
+        except (
+            ValueError,
+            TypeError,
+            RuntimeError,
+        ) as exc:
+            logger.error(
+                "Invalid AI evaluation: "
+                "answer_id=%s, exception=%s",
+                answer_id,
+                type(exc).__name__,
+            )
+
             raise _evaluation_error(
                 502,
                 "AI_INVALID_RESPONSE",
@@ -237,14 +254,9 @@ def _evaluate_if_needed(
             evaluation,
         )
 
-        stored_answer = db.get(
-            Answer,
-            answer_id,
-        )
-
         return _build_response(
             db,
-            stored_answer,
+            answer,
         )
 
 
@@ -297,14 +309,12 @@ def list_answers(
         question_id,
     )
 
-    answers = repo.list_answers(
-        db,
-        question.id,
-    )
-
     return [
         _build_response(db, answer)
-        for answer in answers
+        for answer in repo.list_answers(
+            db,
+            question.id,
+        )
     ]
 
 
