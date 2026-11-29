@@ -28,22 +28,135 @@ export type SkillInput = Pick<
   "name" | "level" | "priority"
 >;
 
+export interface InterviewQuestion {
+  id: number;
+  question_date: string;
+  position: number;
+  skill: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  question_text: string;
+}
+
+export interface Evaluation {
+  id: number;
+  answer_id: number;
+  overall_score: number;
+  technical_accuracy: number;
+  depth: number;
+  clarity: number;
+  practical_application: number;
+  strengths: string[];
+  improvements: string[];
+  model_answer: string;
+  rubric_version: string;
+  evaluated_at: string;
+}
+
+export interface InterviewAnswer {
+  id: number;
+  question_id: number;
+  answer_text: string;
+  created_at: string;
+  evaluation: Evaluation | null;
+}
+
+export interface DailyProgress {
+  total_questions: number;
+  answered_questions: number;
+  evaluated_questions: number;
+  remaining_questions: number;
+  completion_percentage: number;
+  average_score: number | null;
+}
+
+interface ApiErrorDetail {
+  code?: string;
+  message?: string;
+  answer_id?: number;
+  answer_saved?: boolean;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly answerId?: number;
+  readonly answerSaved: boolean;
+
+  constructor(
+    message: string,
+    status: number,
+    detail?: ApiErrorDetail
+  ) {
+    super(message);
+
+    this.name = "ApiError";
+    this.status = status;
+    this.code = detail?.code;
+    this.answerId = detail?.answer_id;
+    this.answerSaved = detail?.answer_saved === true;
+  }
+}
+
+export function getErrorMessage(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "An unexpected error occurred.";
+}
+
 async function request<T>(
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options?.headers,
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+      },
+    });
+  } catch {
+    throw new ApiError(
+      "Unable to connect to the backend. Check that FastAPI is running.",
+      0
+    );
+  }
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(
-      error.detail || `Request failed: ${response.status}`
+    const detail = error.detail;
+
+    if (typeof detail === "string") {
+      throw new ApiError(detail, response.status);
+    }
+
+    if (
+      detail &&
+      typeof detail === "object" &&
+      !Array.isArray(detail)
+    ) {
+      throw new ApiError(
+        detail.message || `Request failed: ${response.status}`,
+        response.status,
+        detail
+      );
+    }
+
+    if (Array.isArray(detail)) {
+      const message = detail
+        .map((item: { msg?: string }) =>
+          item.msg || "Invalid input"
+        )
+        .join("; ");
+
+      throw new ApiError(message, response.status);
+    }
+
+    throw new ApiError(
+      `Request failed: ${response.status}`,
+      response.status
     );
   }
 
@@ -54,17 +167,11 @@ async function request<T>(
   return response.json();
 }
 
-export interface InterviewQuestion {
-  id: number;
-  question_date: string;
-  position: number;
-  skill: string;
-  difficulty: "Easy" | "Medium" | "Hard";
-  question_text: string;
-}
-
 export const api = {
-  getProfile: () => request<Profile>("/profile"),
+  // Sprint 1: Profile
+
+  getProfile: () =>
+    request<Profile>("/profile"),
 
   saveProfile: (data: ProfileInput) =>
     request<Profile>("/profile", {
@@ -72,7 +179,10 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  getSkills: () => request<Skill[]>("/skills"),
+  // Sprint 1: Skills
+
+  getSkills: () =>
+    request<Skill[]>("/skills"),
 
   addSkill: (data: SkillInput) =>
     request<Skill>("/skills", {
@@ -85,12 +195,52 @@ export const api = {
       method: "DELETE",
     }),
 
+  // Sprint 2: Questions
+
   getTodayQuestions: () =>
     request<InterviewQuestion[]>("/questions/today"),
 
   generateQuestions: () =>
     request<InterviewQuestion[]>("/questions/generate", {
+      method: "POST",
+    }),
+
+  // Sprint 3: Answers
+
+  submitAnswer: (
+    questionId: number,
+    answerText: string
+  ) =>
+    request<InterviewAnswer>(
+      `/questions/${questionId}/answers`,
+      {
         method: "POST",
-  }),
-  
+        body: JSON.stringify({
+          answer_text: answerText,
+        }),
+      }
+    ),
+
+  getAnswers: (questionId: number) =>
+    request<InterviewAnswer[]>(
+      `/questions/${questionId}/answers`
+    ),
+
+  getAnswer: (answerId: number) =>
+    request<InterviewAnswer>(
+      `/answers/${answerId}`
+    ),
+
+  retryEvaluation: (answerId: number) =>
+    request<InterviewAnswer>(
+      `/answers/${answerId}/evaluate`,
+      {
+        method: "POST",
+      }
+    ),
+
+  getDailyProgress: () =>
+    request<DailyProgress>(
+      "/questions/today/progress"
+    ),
 };

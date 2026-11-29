@@ -1,36 +1,59 @@
+
+import logging
 from datetime import date
 
-from app.llm.provider import (
-    LLMProvider,
-    get_llm_provider,
-)
-from app.schemas.question import QuestionResponse
-from app.services import question_service
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from google.genai import errors as genai_errors
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.llm.provider import get_llm_provider
 from app.repositories import profile_repository as repo
+
 from app.schemas.profile import (
     ProfileCreate,
     ProfileResponse,
     SkillCreate,
     SkillResponse,
 )
+
+from app.schemas.question import QuestionResponse
+
+from app.schemas.answer import (
+    AnswerCreate,
+    AnswerResponse,
+    DailyProgressResponse,
+)
+
 from app.services import profile_service as service
-from fastapi import HTTPException
-from google.genai import errors as genai_errors
+from app.services import question_service
+from app.services import answer_service
+
 
 router = APIRouter(prefix="/api")
 
+logger = logging.getLogger("uvicorn.error")
 
-@router.get("/profile", response_model=ProfileResponse)
-def get_profile(db: Session = Depends(get_db)):
+
+# ==================================================
+# SPRINT 1: PROFILE MANAGEMENT
+# ==================================================
+
+
+@router.get(
+    "/profile",
+    response_model=ProfileResponse,
+)
+def get_profile(
+    db: Session = Depends(get_db),
+):
     return service.require_profile(db)
 
 
-@router.put("/profile", response_model=ProfileResponse)
+@router.put(
+    "/profile",
+    response_model=ProfileResponse,
+)
 def save_profile(
     data: ProfileCreate,
     db: Session = Depends(get_db),
@@ -38,9 +61,20 @@ def save_profile(
     return service.save_profile(db, data)
 
 
-@router.get("/skills", response_model=list[SkillResponse])
-def get_skills(db: Session = Depends(get_db)):
+# ==================================================
+# SPRINT 1: SKILL MANAGEMENT
+# ==================================================
+
+
+@router.get(
+    "/skills",
+    response_model=list[SkillResponse],
+)
+def get_skills(
+    db: Session = Depends(get_db),
+):
     profile = service.require_profile(db)
+
     return repo.list_skills(db, profile.id)
 
 
@@ -56,13 +90,20 @@ def add_skill(
     return service.add_skill(db, data)
 
 
-@router.delete("/skills/{skill_id}", status_code=204)
+@router.delete(
+    "/skills/{skill_id}",
+    status_code=204,
+)
 def delete_skill(
     skill_id: int,
     db: Session = Depends(get_db),
 ):
     service.remove_skill(db, skill_id)
 
+
+# ==================================================
+# SPRINT 2: DAILY INTERVIEW QUESTIONS
+# ==================================================
 
 
 @router.get(
@@ -88,33 +129,52 @@ def get_today_questions(
 def generate_questions(
     db: Session = Depends(get_db),
 ):
-    # Check before initializing the AI client.
+    # Check for cached questions before initializing
+    # the Gemini provider to conserve free-tier quota.
+
     profile = service.require_profile(db)
 
     existing = question_service.get_questions(
-        db, profile.id, date.today()
+        db,
+        profile.id,
+        date.today(),
     )
 
     if existing:
         return existing
 
-    provider = get_llm_provider()
-
-    
     try:
+        # Initialize the provider only once.
         provider = get_llm_provider()
 
         return question_service.generate_daily_questions(
-            db, provider
+            db,
+            provider,
         )
 
     except ValueError as exc:
+        logger.error(
+            "AI provider configuration error: %s",
+            type(exc).__name__,
+        )
+
         raise HTTPException(
             status_code=503,
             detail="AI provider is not configured",
         ) from exc
 
     except genai_errors.APIError as exc:
+        # Log diagnostic metadata only.
+        # Never log API keys, prompts or raw responses.
+
+        logger.error(
+            "Gemini request failed: "
+            "exception=%s, code=%s, status=%s",
+            type(exc).__name__,
+            exc.code,
+            getattr(exc, "status", "Unknown"),
+        )
+
         if exc.code == 429:
             raise HTTPException(
                 status_code=429,
@@ -129,3 +189,92 @@ def generate_questions(
             detail="AI provider request failed",
         ) from exc
 
+
+# ==================================================
+# SPRINT 3: DAILY PRACTICE PROGRESS
+# ==================================================
+
+
+@router.get(
+    "/questions/today/progress",
+    response_model=DailyProgressResponse,
+)
+def get_daily_progress(
+    db: Session = Depends(get_db),
+):
+    return answer_service.get_daily_progress(db)
+
+
+# ==================================================
+# SPRINT 3: ANSWER SUBMISSION
+# ==================================================
+
+
+@router.post(
+    "/questions/{question_id}/answers",
+    response_model=AnswerResponse,
+)
+def submit_answer(
+    question_id: int,
+    data: AnswerCreate,
+    db: Session = Depends(get_db),
+):
+    return answer_service.submit_answer(
+        db,
+        question_id,
+        data,
+        provider_factory=get_llm_provider,
+    )
+
+
+# ==================================================
+# SPRINT 3: ANSWER HISTORY
+# ==================================================
+
+
+@router.get(
+    "/questions/{question_id}/answers",
+    response_model=list[AnswerResponse],
+)
+def get_question_answers(
+    question_id: int,
+    db: Session = Depends(get_db),
+):
+    return answer_service.list_answers(
+        db,
+        question_id,
+    )
+
+
+@router.get(
+    "/answers/{answer_id}",
+    response_model=AnswerResponse,
+)
+def get_answer(
+    answer_id: int,
+    db: Session = Depends(get_db),
+):
+    return answer_service.get_answer(
+        db,
+        answer_id,
+    )
+
+
+# ==================================================
+# SPRINT 3: RETRY AI EVALUATION
+# ==================================================
+
+
+@router.post(
+    "/answers/{answer_id}/evaluate",
+    response_model=AnswerResponse,
+)
+def retry_answer_evaluation(
+    answer_id: int,
+    db: Session = Depends(get_db),
+):
+    return answer_service.retry_evaluation(
+        db,
+        answer_id,
+        provider_factory=get_llm_provider,
+    )
