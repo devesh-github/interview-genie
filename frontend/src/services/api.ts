@@ -54,6 +54,15 @@ async function request<T>(
   return response.json();
 }
 
+export interface InterviewQuestion {
+  id: number;
+  question_date: string;
+  position: number;
+  skill: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  question_text: string;
+}
+
 export const api = {
   getProfile: () => request<Profile>("/profile"),
 
@@ -75,4 +84,13 @@ export const api = {
     request<void>(`/skills/${id}`, {
       method: "DELETE",
     }),
+
+  getTodayQuestions: () =>
+    request<InterviewQuestion[]>("/questions/today"),
+
+  generateQuestions: () =>
+    request<InterviewQuestion[]>("/questions/generate", {
+        method: "POST",
+  }),
+  
 };

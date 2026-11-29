@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router
 from app.database.session import Base, engine
-from app.models import profile
+from app.models import profile, question
 
 
 @asynccontextmanager

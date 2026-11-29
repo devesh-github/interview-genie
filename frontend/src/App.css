@@ -166,3 +166,79 @@ button.delete {
     padding: 22px;
   }
 }
+
+
+.daily-questions {
+  margin-top: 28px;
+}
+
+.questions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.question-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.question-card {
+  padding: 22px;
+  border: 1px solid #e5e9f0;
+  border-radius: 12px;
+  background: #fafbff;
+  color: #1f2937;
+}
+
+.question-card h3 {
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 15px 0;
+}
+
+.question-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.question-meta span {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #e9efff;
+  color: #2459dc;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.question-meta .easy {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.question-meta .medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.question-meta .hard {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.error-message {
+  color: #b42318;
+}
+
+@media (max-width: 750px) {
+  .questions-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+
+

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import DailyQuestions from "./components/DailyQuestions";
 import {
   api,
   type ProfileInput,
@@ -272,6 +273,7 @@ function App() {
             </div>
           </section>
         </div>
+        <DailyQuestions />
       </main>
     </div>
   );
