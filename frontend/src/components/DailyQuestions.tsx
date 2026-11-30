@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -18,7 +17,7 @@ import DailyProgress from "./DailyProgress";
 
 import "./InterviewPractice.css";
 
-export default function DailyQuestions() {
+export default function DailyQuestions({ onAnswerChange }: { onAnswerChange?: () => void }) {
   const [questions, setQuestions] =
     useState<InterviewQuestion[]>([]);
 
@@ -206,7 +205,10 @@ export default function DailyQuestions() {
 
             <AnswerPanel
               questionId={question.id}
-              onAnswerChange={refreshProgress}
+              onAnswerChange={async () => {
+                await refreshProgress();
+                onAnswerChange?.();
+              }}
             />
           </article>
         ))}

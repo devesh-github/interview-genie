@@ -1,4 +1,3 @@
-
 import logging
 from datetime import date
 
@@ -29,6 +28,9 @@ from app.services import profile_service as service
 from app.services import question_service
 from app.services import answer_service
 
+
+from app.schemas.learning import LearningInsights
+from app.services import learning_service
 
 router = APIRouter(prefix="/api")
 
@@ -278,3 +280,8 @@ def retry_answer_evaluation(
         answer_id,
         provider_factory=get_llm_provider,
     )
+
+
+@router.get("/learning/insights", response_model=LearningInsights)
+def get_learning_insights(db: Session = Depends(get_db)):
+    return learning_service.get_learning_insights(db)

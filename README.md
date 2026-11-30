@@ -181,3 +181,16 @@ A normal practice session with five new questions and five new answers requires 
 - Keep API credentials in local environment files.
 - Do not commit SQLite databases containing candidate information.
 - Do not expose credentials in application
+## Sprint 4 - Adaptive Learning
+
+- Historical skill performance analytics.
+- Automatic weakness detection.
+- Skill mastery classification.
+- Personalized learning recommendations.
+- Adaptive question allocation and difficulty.
+- React learning insights dashboard.
+- Zero additional AI calls for analytics.
+
+New API: GET /api/learning/insights
+
+See [Sprint 4 documentation](docs/sprint-4-adaptive-learning.md).
