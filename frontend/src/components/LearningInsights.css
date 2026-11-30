@@ -1,0 +1,16 @@
+.learning-insights { margin: 24px 0; }
+.learning-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.learning-summary, .learning-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 16px 0; }
+.learning-summary > div, .learning-skill, .learning-plan { border: 1px solid #dbe3ee; border-radius: 12px; padding: 16px; min-width: 0; overflow-wrap: anywhere; }
+.learning-summary span, .learning-summary strong { display: block; }
+.learning-summary strong { font-size: 1.4rem; margin-top: 6px; }
+.learning-skill h3 { margin: 0; }
+.learning-insights progress { width: 100%; height: 10px; accent-color: #2563eb; }
+.learning-dimension { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin: 10px 0; font-size: .9rem; }
+.learning-dimension progress { grid-column: 1 / -1; }
+.learning-recommendation { border-left: 3px solid #2563eb; padding-left: 10px; }
+.learning-plan ol { padding-left: 24px; }
+.learning-plan li { padding: 8px 0; border-bottom: 1px solid #dbe3ee; }
+.learning-plan li strong { float: right; margin-left: 12px; }
+.learning-note { font-size: .85rem; margin-top: 16px; }
+.learning-error { color: #b91c1c; }

@@ -1,4 +1,3 @@
-
 const API_URL = "http://localhost:8000/api";
 
 export interface Profile {
@@ -167,7 +166,29 @@ async function request<T>(
   return response.json();
 }
 
+export interface SkillInsight {
+  skill: string;
+  priority: string;
+  level: string;
+  evaluated_questions: number;
+  average_score: number | null;
+  mastery: string;
+  dimension_scores: Record<string, number>;
+  recommendation: string;
+  difficulty: InterviewQuestion["difficulty"];
+}
+
+export interface LearningInsightsData {
+  skills: SkillInsight[];
+  evaluated_questions: number;
+  average_score: number | null;
+  focus_skills: string[];
+  practice_plan: { skill: string; difficulty: InterviewQuestion["difficulty"] }[];
+}
+
 export const api = {
+  getLearningInsights: () => request<LearningInsightsData>("/learning/insights"),
+
   // Sprint 1: Profile
 
   getProfile: () =>

@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import LearningInsights from "./components/LearningInsights";
 import DailyQuestions from "./components/DailyQuestions";
 
 import {
@@ -36,6 +36,7 @@ function App() {
   const [skill, setSkill] =
     useState<SkillInput>(emptySkill);
 
+  const [learningRevision, setLearningRevision] = useState(0);
   const [hasProfile, setHasProfile] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -148,7 +149,7 @@ function App() {
         </div>
 
         <span className="version">
-          Sprint 3 · AI Interview Coach
+          Sprint 4 · AI Interview Coach
         </span>
       </header>
 
@@ -380,9 +381,14 @@ function App() {
           </section>
         </div>
 
-        {/* Sprint 2 and Sprint 3 interview practice */}
+        {/* Sprint 2 and Sprint 4 interview practice */}
 
-        {hasProfile && <DailyQuestions />}
+        {hasProfile && (
+          <>
+            <LearningInsights skills={skills} revision={learningRevision} />
+            <DailyQuestions onAnswerChange={() => setLearningRevision((n) => n + 1)} />
+          </>
+        )}
       </main>
     </div>
   );
