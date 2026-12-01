@@ -15,7 +15,8 @@ def db():
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     with Session(engine) as session:
-        session.add(Profile(id=1,name="Test",role="Engineer",experience_years=2,target_company="Test"))
+        session.info["user_id"] = 1
+        session.add(Profile(id=1,user_id=1,name="Test",role="Engineer",experience_years=2,target_company="Test"))
         session.add_all([Skill(profile_id=1,name="Python",level="Beginner",priority="High"),
                          Skill(profile_id=1,name="SQL",level="Advanced",priority="Low")])
         session.commit()

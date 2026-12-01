@@ -1,4 +1,3 @@
-
 import os
 import tempfile
 
@@ -35,7 +34,7 @@ def override_db():
 
 app.dependency_overrides[get_db] = override_db
 
-client = TestClient(app)
+client = TestClient(app, headers={"Origin":"http://localhost:5173", "X-IG-CSRF":"1"})
 
 
 def test_health():
@@ -45,6 +44,7 @@ def test_health():
 
 
 def test_profile_and_skills():
+    assert client.post("/api/auth/register", json={"email":"test@example.com","password":"test-password-123"}).status_code == 201
     profile = {
         "name": "Test User",
         "role": "Software Engineer",

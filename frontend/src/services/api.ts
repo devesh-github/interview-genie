@@ -111,8 +111,10 @@ async function request<T>(
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...options,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
+        "X-IG-CSRF": "1",
         ...options?.headers,
       },
     });
@@ -195,6 +197,10 @@ export interface DashboardData {
 }
 
 export const api = {
+  me: () => request<{id:number;email:string}>("/auth/me"),
+  login: (email:string,password:string) => request<{id:number;email:string}>("/auth/login", {method:"POST",body:JSON.stringify({email,password})}),
+  register: (email:string,password:string) => request<{id:number;email:string}>("/auth/register", {method:"POST",body:JSON.stringify({email,password})}),
+  logout: () => request<{ok:boolean}>("/auth/logout", {method:"POST"}),
   getDashboard: (days: number) => request<DashboardData>(`/analytics/dashboard?days=${days}`),
   getLearningInsights: () => request<LearningInsightsData>("/learning/insights"),
 

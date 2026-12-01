@@ -35,7 +35,9 @@ from app.services import learning_service
 from app.schemas.analytics import Dashboard
 from app.services import analytics_service
 
-router = APIRouter(prefix="/api")
+from app.api.auth import require_user
+
+router = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
 
 logger = logging.getLogger("uvicorn.error")
 
