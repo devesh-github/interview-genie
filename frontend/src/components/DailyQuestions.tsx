@@ -91,6 +91,7 @@ export default function DailyQuestions({ onAnswerChange }: { onAnswerChange?: ()
       const result = await api.generateQuestions();
 
       setQuestions(result);
+      onAnswerChange?.();
 
       await refreshProgress();
     } catch (err) {

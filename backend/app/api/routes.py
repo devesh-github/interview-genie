@@ -1,7 +1,7 @@
 import logging
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from google.genai import errors as genai_errors
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,9 @@ from app.services import answer_service
 
 from app.schemas.learning import LearningInsights
 from app.services import learning_service
+
+from app.schemas.analytics import Dashboard
+from app.services import analytics_service
 
 router = APIRouter(prefix="/api")
 
@@ -285,3 +288,10 @@ def retry_answer_evaluation(
 @router.get("/learning/insights", response_model=LearningInsights)
 def get_learning_insights(db: Session = Depends(get_db)):
     return learning_service.get_learning_insights(db)
+
+
+@router.get("/analytics/dashboard", response_model=Dashboard)
+def get_dashboard(days: int = Query(30), db: Session = Depends(get_db)):
+    if days not in (7, 30, 90):
+        raise HTTPException(status_code=422, detail="Days must be 7, 30 or 90")
+    return analytics_service.get_dashboard(db, days)
