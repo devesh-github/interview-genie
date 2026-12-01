@@ -1,0 +1,13 @@
+ .performance { margin-top: 24px; }
+.performance-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.performance-controls select, .performance-controls button { width:auto; margin:0; }
+.performance-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:18px 0; }
+.performance-metrics > div { background:#f1f5f9; color:#172554; border-radius:10px; padding:14px; display:grid; gap:8px; }
+.performance-metrics strong { font-size:1.3rem; }
+.performance-chart { width:100%; height:auto; }
+.performance-skill { display:grid; grid-template-columns:1fr auto; gap:8px; margin:12px 0; }
+.performance-skill progress { grid-column:1/-1; width:100%; accent-color:#2563eb; }
+.performance-table { overflow-x:auto; }
+.performance-table table { width:100%; border-collapse:collapse; }
+.performance-table td,.performance-table th { padding:8px; text-align:left; border-bottom:1px solid #cbd5e1; }
+.performance details { margin:20px 0; }

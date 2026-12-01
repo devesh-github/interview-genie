@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import PerformanceDashboard from "./components/PerformanceDashboard";
 import LearningInsights from "./components/LearningInsights";
 import DailyQuestions from "./components/DailyQuestions";
 
@@ -149,7 +150,7 @@ function App() {
         </div>
 
         <span className="version">
-          Sprint 4 · AI Interview Coach
+          Sprint 5 · AI Interview Coach
         </span>
       </header>
 
@@ -385,6 +386,7 @@ function App() {
 
         {hasProfile && (
           <>
+            <PerformanceDashboard revision={learningRevision} />
             <LearningInsights skills={skills} revision={learningRevision} />
             <DailyQuestions onAnswerChange={() => setLearningRevision((n) => n + 1)} />
           </>

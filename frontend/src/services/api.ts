@@ -186,7 +186,16 @@ export interface LearningInsightsData {
   practice_plan: { skill: string; difficulty: InterviewQuestion["difficulty"] }[];
 }
 
+export interface DashboardData {
+  days: number; generated: number; answered: number; evaluated: number;
+  average_score: number | null; score_change: number | null; completion_rate: number;
+  current_streak: number; longest_streak: number; readiness: number | null;
+  trend: {day: string; generated: number; answered: number; evaluated: number; average_score: number | null}[];
+  skills: {skill: string; evaluated: number; average_score: number}[];
+}
+
 export const api = {
+  getDashboard: (days: number) => request<DashboardData>(`/analytics/dashboard?days=${days}`),
   getLearningInsights: () => request<LearningInsightsData>("/learning/insights"),
 
   // Sprint 1: Profile
