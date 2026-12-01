@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -7,12 +6,12 @@ from app.models.profile import Profile, Skill
 
 def get_profile(db: Session):
     return db.scalar(
-        select(Profile).order_by(Profile.id).limit(1)
+        select(Profile).where(Profile.user_id == db.info["user_id"])
     )
 
 
 def create_profile(db: Session, data):
-    profile = Profile(**data.model_dump())
+    profile = Profile(user_id=db.info["user_id"], **data.model_dump())
     db.add(profile)
     db.commit()
     db.refresh(profile)

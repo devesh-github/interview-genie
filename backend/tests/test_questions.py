@@ -56,6 +56,8 @@ def test_generate_five_questions_once():
             target_company="Google",
         )
 
+        profile.user_id = 1
+        db.info["user_id"] = 1
         db.add(profile)
         db.flush()
 

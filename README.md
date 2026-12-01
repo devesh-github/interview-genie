@@ -198,3 +198,7 @@ See [Sprint 4 documentation](docs/sprint-4-adaptive-learning.md).
 ## Sprint 5 - Performance Dashboard
 
 Historical scores, completion, practice streaks and readiness indicators. See [Sprint 5 documentation](docs/sprint-5-performance-dashboard.md).
+
+## Sprint 6 — Authentication
+
+See [authentication and migration instructions](docs/sprint-6-authentication.md).

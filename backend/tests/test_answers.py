@@ -1,4 +1,3 @@
-
 import json
 
 from datetime import date
@@ -126,6 +125,7 @@ def env(monkeypatch):
     # the production application's database lifespan.
     test_app = FastAPI()
     test_app.include_router(routes.router)
+    test_app.dependency_overrides[routes.require_user] = lambda: None
 
     test_app.dependency_overrides[
         get_db
