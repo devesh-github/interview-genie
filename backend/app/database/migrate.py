@@ -1,6 +1,6 @@
 from sqlalchemy import inspect, text
 from app.database.session import Base, engine
-from app.models import auth, profile, question, answer, evaluation, schedule, schedule
+from app.models import auth, profile, question, answer, evaluation, schedule, mock_interview
 
 def migrate():
     with engine.begin() as conn:

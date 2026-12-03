@@ -11,10 +11,7 @@ from app.api.schedule import router as schedule_router
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi import Request
-from app.api.schedule import router as schedule_router
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from fastapi import Request
+from app.api.mock_interview import router as mock_router
 from app.api.auth import router as auth_router, ORIGIN
 from app.database.migrate import migrate
 from app.database.session import Base, engine
@@ -50,11 +47,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(router)
 app.include_router(schedule_router)
-
-@app.exception_handler(RequestValidationError)
-async def safe_validation(request: Request, exc: RequestValidationError):
-    return JSONResponse(status_code=422, content={"detail": [{"loc": list(e["loc"]), "msg": "Invalid input", "type": e["type"]} for e in exc.errors()]})
-app.include_router(schedule_router)
+app.include_router(mock_router)
 
 @app.exception_handler(RequestValidationError)
 async def safe_validation(request: Request, exc: RequestValidationError):
