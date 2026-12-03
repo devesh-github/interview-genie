@@ -36,6 +36,14 @@ from app.schemas.analytics import Dashboard
 from app.services import analytics_service
 
 from app.api.auth import require_user
+from app.services.quota import LimitedProvider
+import os
+
+def request_provider(db):
+    provider = get_llm_provider()
+    if os.getenv("IG_ENFORCE_QUOTA", "0") == "1":
+        return LimitedProvider(provider, db.info["user_id"])
+    return provider
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
 
@@ -152,7 +160,7 @@ def generate_questions(
 
     try:
         # Initialize the provider only once.
-        provider = get_llm_provider()
+        provider = request_provider(db)
 
         return question_service.generate_daily_questions(
             db,
@@ -230,7 +238,7 @@ def submit_answer(
         db,
         question_id,
         data,
-        provider_factory=get_llm_provider,
+        provider_factory=lambda: request_provider(db),
     )
 
 
@@ -283,7 +291,7 @@ def retry_answer_evaluation(
     return answer_service.retry_evaluation(
         db,
         answer_id,
-        provider_factory=get_llm_provider,
+        provider_factory=lambda: request_provider(db),
     )
 
 

@@ -78,6 +78,8 @@ def issue(db, user, request, response):
 @router.post("/register", status_code=201)
 def register(data: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
     csrf(request); throttle(request)
+    if os.getenv("IG_ALLOW_REGISTRATION", "1") != "1":
+        raise HTTPException(403, "Registration is closed")
     user = User(email=data.email, password_hash=hasher.hash(data.password))
     db.add(user)
     try: db.flush()

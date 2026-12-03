@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8000/api";
+const API_URL = import.meta.env.DEV ? "http://localhost:8000/api" : "/api";
 
 export interface Profile {
   id: number;
@@ -196,7 +196,11 @@ export interface DashboardData {
   skills: {skill: string; evaluated: number; average_score: number}[];
 }
 
+export interface ScheduleInput { enabled: boolean; practice_time: string; timezone: string }
+export interface ScheduleStatus extends ScheduleInput { local_date: string; due: boolean }
 export const api = {
+  getSchedule: () => request<ScheduleStatus>("/schedule"),
+  saveSchedule: (data: ScheduleInput) => request<ScheduleStatus>("/schedule", {method:"PUT",body:JSON.stringify(data)}),
   me: () => request<{id:number;email:string}>("/auth/me"),
   login: (email:string,password:string) => request<{id:number;email:string}>("/auth/login", {method:"POST",body:JSON.stringify({email,password})}),
   register: (email:string,password:string) => request<{id:number;email:string}>("/auth/register", {method:"POST",body:JSON.stringify({email,password})}),

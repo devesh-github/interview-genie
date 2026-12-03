@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 
 import PerformanceDashboard from "./components/PerformanceDashboard";
 import LearningInsights from "./components/LearningInsights";
+import PracticeSchedule from "./components/PracticeSchedule";
 import DailyQuestions from "./components/DailyQuestions";
 
 import {
@@ -382,6 +383,7 @@ function PracticeApp() {
           </section>
         </div>
 
+        <PracticeSchedule />
         {/* Sprint 2 and Sprint 4 interview practice */}
 
         {hasProfile && (
