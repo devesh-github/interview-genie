@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.DEV ? "http://localhost:8000/api" : "/api";
+const API_URL = import.meta.env.DEV ? (import.meta.env.VITE_API_URL || "http://localhost:8000/api") : "/api";
 
 export interface Profile {
   id: number;
@@ -198,7 +198,26 @@ export interface DashboardData {
 
 export interface ScheduleInput { enabled: boolean; practice_time: string; timezone: string }
 export interface ScheduleStatus extends ScheduleInput { local_date: string; due: boolean }
+export interface MockSetup {
+  role: string; kind: "Technical" | "Behavioral" | "Mixed";
+  difficulty: "Easy" | "Medium" | "Hard" | "Adaptive";
+  duration: 15 | 30 | 45;
+}
+export interface MockSession extends MockSetup {
+  id: number; started_at: number; deadline: number; server_time: number;
+  status: "active" | "finished" | "evaluated";
+  questions: string[]; answers: Record<string, string>;
+  report: null | { overall_score: number; answered_count: number; rubric_version: string;
+    feedback: {position: number; score: number; feedback: string}[];
+    strengths: string[]; improvements: string[] };
+}
 export const api = {
+  listMocks: () => request<MockSession[]>("/mock-interviews"),
+  getMock: (id: number) => request<MockSession>(`/mock-interviews/${id}`),
+  startMock: (data: MockSetup & {request_id: string}) => request<MockSession>("/mock-interviews", {method:"POST", body:JSON.stringify(data)}),
+  saveMock: (id: number, position: number, answer_text: string) => request<MockSession>(`/mock-interviews/${id}/answers/${position}`, {method:"PUT", body:JSON.stringify({answer_text})}),
+  finishMock: (id: number) => request<MockSession>(`/mock-interviews/${id}/finish`, {method:"POST"}),
+  evaluateMock: (id: number) => request<MockSession>(`/mock-interviews/${id}/evaluate`, {method:"POST"}),
   getSchedule: () => request<ScheduleStatus>("/schedule"),
   saveSchedule: (data: ScheduleInput) => request<ScheduleStatus>("/schedule", {method:"PUT",body:JSON.stringify(data)}),
   me: () => request<{id:number;email:string}>("/auth/me"),

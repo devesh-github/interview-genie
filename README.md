@@ -221,3 +221,16 @@ suitable free hosting provider.
 See:
 - [Deployment guide](docs/sprint-7-deployment.md)
 - [Scheduling guide](docs/sprint-7-scheduling.md)
+
+## Sprint 8 - Interactive Mock Interviews
+
+- Personalized timed interview sessions.
+- Technical, behavioral and mixed interview modes.
+- Persistent answers and interview recovery.
+- AI-powered evaluation and cached reports.
+- Existing authentication and AI quota safeguards.
+
+See [Sprint 8 documentation](docs/sprint-8-mock-interviews.md).
+
+All eight planned feature sprints are implemented.
+Final product stabilization and public hosting remain pending.

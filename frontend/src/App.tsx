@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import PerformanceDashboard from "./components/PerformanceDashboard";
 import LearningInsights from "./components/LearningInsights";
 import PracticeSchedule from "./components/PracticeSchedule";
+import MockInterviews from "./components/MockInterviews";
 import DailyQuestions from "./components/DailyQuestions";
 
 import {
@@ -151,7 +152,7 @@ function PracticeApp() {
         </div>
 
         <span className="version">
-          Sprint 5 · AI Interview Coach
+          Sprint 8 · AI Interview Coach
         </span>
       </header>
 
@@ -388,6 +389,7 @@ function PracticeApp() {
 
         {hasProfile && (
           <>
+            <MockInterviews role={profile.role} />
             <PerformanceDashboard revision={learningRevision} />
             <LearningInsights skills={skills} revision={learningRevision} />
             <DailyQuestions onAnswerChange={() => setLearningRevision((n) => n + 1)} />
