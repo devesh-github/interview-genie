@@ -175,6 +175,11 @@ def _evaluate_if_needed(
                 provider=provider,
             )
 
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            raise _evaluation_error(429, "AI_QUOTA_EXCEEDED", "Answer saved. Application AI daily limit reached.", answer_id) from exc
+
         except genai_errors.APIError as exc:
             logger.error(
                 "Gemini evaluation failed: "

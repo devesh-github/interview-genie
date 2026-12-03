@@ -202,3 +202,22 @@ Historical scores, completion, practice streaks and readiness indicators. See [S
 ## Sprint 6 — Authentication
 
 See [authentication and migration instructions](docs/sprint-6-authentication.md).
+
+## Sprint 7 - Deployment and Scheduling
+
+- Single-server React and FastAPI deployment.
+- Configurable persistent SQLite storage.
+- Account-specific daily practice scheduling.
+- Time-zone-aware in-app reminders.
+- Per-user and global AI request limits.
+- Production configuration safeguards.
+- Registration controls.
+- Automated test environment isolation.
+
+Local deployment is supported without additional hosting costs.
+Public cloud deployment remains pending verification of a
+suitable free hosting provider.
+
+See:
+- [Deployment guide](docs/sprint-7-deployment.md)
+- [Scheduling guide](docs/sprint-7-scheduling.md)

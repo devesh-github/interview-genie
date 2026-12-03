@@ -1,0 +1,5 @@
+# Daily scheduling
+GET and PUT /api/schedule require an authenticated session. PUT requires the existing origin and CSRF header. Preferences are keyed by user ID; migration adds a table without modifying history. IANA time zones use tzdata on Windows. The app polls once per minute while open; a due reminder is informational and does not track completion or generate questions. Existing question dates remain server-local. No email or background push.
+
+## Local deployment
+Build frontend with npm ci and npm run build. Set IG_SERVE_FRONTEND=1, IG_FRONTEND_ORIGIN=http://localhost:8001, IG_SECURE_COOKIE=0, IG_ENFORCE_QUOTA=1. Run uvicorn app.main:app --host 127.0.0.1 --port 8001 from backend. Keep one worker and one server accessing the database. Stop servers before copying the SQLite database and any sidecars to private backup storage. Restore only while stopped, after backing up the current database. Public hosting remains pending verification of free persistent storage and HTTPS; do not expose the development server.
