@@ -14,6 +14,7 @@ export default function MockInterviews({role}: {role: string}) {
   const [remaining, setRemaining] = useState(0);
   const lock = useRef(false);
   const pending = useRef<{request_id:string; setup:MockSetup}|null>(null);
+  const [hasPending, setHasPending] = useState(false);
   const clock = useRef(0);
   const dirty = session !== null && draft !== (session.answers[String(position)] ?? "");
   function apply(row: MockSession, p: number) {
@@ -47,8 +48,9 @@ export default function MockInterviews({role}: {role: string}) {
   function start(){void run(async()=>{
     const data=pending.current ?? {request_id:crypto.randomUUID(),setup:{...setup}};
     pending.current=data;
+    setHasPending(true);
     apply(await api.startMock({...data.setup,request_id:data.request_id}),1);
-    pending.current=null;
+    pending.current=null; setHasPending(false);
   });}
   const active=session?.status==="active"&&remaining>0;
   const answered=session?Object.values(session.answers).filter(a=>a.trim()).length:0;
@@ -57,12 +59,12 @@ export default function MockInterviews({role}: {role: string}) {
     {error&&<p role="alert" className="mock-error">{error}</p>}
     {!loaded&&<button disabled={busy} onClick={()=>void run(async()=>{setHistory(await api.listMocks());setLoaded(true);})}>Load interview history</button>}
     {loaded&&!session&&<form onSubmit={e=>{e.preventDefault();start();}}>
-      <label>Target role<input required maxLength={150} value={setup.role} disabled={busy||!!pending.current} onChange={e=>setSetup({...setup,role:e.target.value})}/></label>
-      <label>Interview type<select value={setup.kind} disabled={busy||!!pending.current} onChange={e=>setSetup({...setup,kind:e.target.value as MockSetup["kind"]})}>{["Technical","Behavioral","Mixed"].map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Difficulty<select value={setup.difficulty} disabled={busy||!!pending.current} onChange={e=>setSetup({...setup,difficulty:e.target.value as MockSetup["difficulty"]})}>{["Easy","Medium","Hard","Adaptive"].map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Duration<select value={setup.duration} disabled={busy||!!pending.current} onChange={e=>setSetup({...setup,duration:Number(e.target.value) as MockSetup["duration"]})}>{[15,30,45].map(x=><option key={x} value={x}>{x} minutes</option>)}</select></label>
-      <button disabled={busy||history.some(x=>x.status==="active")&&!pending.current}>{busy?"Working…":pending.current?"Retry start":"Start interview"}</button>
-      {pending.current&&<button type="button" disabled={busy} onClick={()=>void run(async()=>{setHistory(await api.listMocks());pending.current=null;})}>Refresh history / reset setup</button>}
+      <label>Target role<input required maxLength={150} value={setup.role} disabled={busy||hasPending} onChange={e=>setSetup({...setup,role:e.target.value})}/></label>
+      <label>Interview type<select value={setup.kind} disabled={busy||hasPending} onChange={e=>setSetup({...setup,kind:e.target.value as MockSetup["kind"]})}>{["Technical","Behavioral","Mixed"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>Difficulty<select value={setup.difficulty} disabled={busy||hasPending} onChange={e=>setSetup({...setup,difficulty:e.target.value as MockSetup["difficulty"]})}>{["Easy","Medium","Hard","Adaptive"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>Duration<select value={setup.duration} disabled={busy||hasPending} onChange={e=>setSetup({...setup,duration:Number(e.target.value) as MockSetup["duration"]})}>{[15,30,45].map(x=><option key={x} value={x}>{x} minutes</option>)}</select></label>
+      <button disabled={busy||history.some(x=>x.status==="active")&&!hasPending}>{busy?"Working…":hasPending?"Retry start":"Start interview"}</button>
+      {hasPending&&<button type="button" disabled={busy} onClick={()=>void run(async()=>{setHistory(await api.listMocks());pending.current=null; setHasPending(false);})}>Refresh history / reset setup</button>}
       {history.some(x=>x.status==="active")&&<p>Resume the existing interview below, or refresh its status.</p>}
     </form>}
     {session&&<div className="mock-session">

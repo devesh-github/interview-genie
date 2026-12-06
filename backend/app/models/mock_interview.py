@@ -1,10 +1,11 @@
-from sqlalchemy import ForeignKey, JSON, String, Integer
+from sqlalchemy import ForeignKey, JSON, String, Integer, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database.session import Base
 from app.models.auth import User
 
 class MockInterview(Base):
     __tablename__ = "mock_interviews"
+    __table_args__ = (Index("ux_mock_user_request", "user_id", "request_id", unique=True),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     request_id: Mapped[str] = mapped_column(String(36))
