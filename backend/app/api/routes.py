@@ -1,4 +1,6 @@
 import logging
+import httpx
+from threading import Lock
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -48,6 +50,7 @@ def request_provider(db):
 router = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
 
 logger = logging.getLogger("uvicorn.error")
+_generation_locks = [Lock() for _ in range(64)]
 
 
 # ==================================================
@@ -144,6 +147,12 @@ def get_today_questions(
 def generate_questions(
     db: Session = Depends(get_db),
 ):
+    db.commit()
+    with _generation_locks[db.info["user_id"] % len(_generation_locks)]:
+        return _generate_questions_locked(db)
+
+
+def _generate_questions_locked(db):
     # Check for cached questions before initializing
     # the Gemini provider to conserve free-tier quota.
 
@@ -177,6 +186,10 @@ def generate_questions(
             status_code=503,
             detail="AI provider is not configured",
         ) from exc
+
+    except (httpx.TransportError, OSError) as exc:
+        logger.error("Daily question connection failed: %s", type(exc).__name__)
+        raise HTTPException(503, "AI connection unavailable") from exc
 
     except genai_errors.APIError as exc:
         # Log diagnostic metadata only.

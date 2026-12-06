@@ -51,9 +51,6 @@ export default function DailyQuestions({ onAnswerChange }: { onAnswerChange?: ()
   }, []);
 
   const loadQuestions = useCallback(async () => {
-    setInitializing(true);
-    setError("");
-
     try {
       const result = await api.getTodayQuestions();
 
@@ -145,7 +142,11 @@ export default function DailyQuestions({ onAnswerChange }: { onAnswerChange?: ()
         <button
           type="button"
           className="secondary-button"
-          onClick={loadQuestions}
+          onClick={() => {
+            setInitializing(true);
+            setError("");
+            void loadQuestions();
+          }}
         >
           Reload questions
         </button>

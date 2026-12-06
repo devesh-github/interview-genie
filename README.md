@@ -234,3 +234,18 @@ See [Sprint 8 documentation](docs/sprint-8-mock-interviews.md).
 
 All eight planned feature sprints are implemented.
 Final product stabilization and public hosting remain pending.
+
+## Local release v1.0.0
+
+Start the application from the repository root:
+
+    .\Start-InterviewGenie.ps1
+
+Open http://localhost:8001.
+
+Create a database backup:
+
+    .\Backup-InterviewGenie.ps1
+
+See [v1.0.0 release notes](docs/release-v1.0.0.md)
+for startup options, recovery instructions and known limitations.
