@@ -2,8 +2,6 @@ import hashlib
 import secrets
 import time
 import os
-from collections import defaultdict
-from threading import Lock
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -13,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.models.auth import User, LoginSession
+from app.services.security import reserve_attempt
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "ig_session"
@@ -21,8 +20,6 @@ SECURE = os.getenv("IG_SECURE_COOKIE", "0") == "1"
 TTL = 86400
 hasher = PasswordHasher()
 dummy = hasher.hash(secrets.token_hex(32))
-lock = Lock()
-attempts = defaultdict(list)
 
 class Credentials(BaseModel):
     email: str = Field(min_length=3, max_length=254)
@@ -39,17 +36,6 @@ def csrf(request: Request):
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get("origin") != ORIGIN or request.headers.get("x-ig-csrf") != "1":
             raise HTTPException(403, "Request origin rejected")
-
-def throttle(request):
-    now = time.monotonic()
-    key = request.client.host if request.client else "unknown"
-    with lock:
-        for k in list(attempts):
-            attempts[k] = [t for t in attempts[k] if now-t < 60]
-            if not attempts[k]: del attempts[k]
-        if len(attempts[key]) >= 10:
-            raise HTTPException(429, "Try again in one minute")
-        attempts[key].append(now)
 
 def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
@@ -77,9 +63,10 @@ def issue(db, user, request, response):
 
 @router.post("/register", status_code=201)
 def register(data: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
-    csrf(request); throttle(request)
+    csrf(request)
     if os.getenv("IG_ALLOW_REGISTRATION", "1") != "1":
         raise HTTPException(403, "Registration is closed")
+    reserve_attempt(db.get_bind(), request, data.email, "register")
     user = User(email=data.email, password_hash=hasher.hash(data.password))
     db.add(user)
     try: db.flush()
@@ -89,7 +76,8 @@ def register(data: Credentials, request: Request, response: Response, db: Sessio
 
 @router.post("/login")
 def login(data: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
-    csrf(request); throttle(request)
+    csrf(request)
+    reserve_attempt(db.get_bind(), request, data.email, "login")
     user = db.scalar(select(User).where(User.email == data.email))
     try: valid = hasher.verify(user.password_hash if user else dummy, data.password)
     except VerificationError: valid = False

@@ -1,4 +1,4 @@
-﻿import json
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -41,7 +41,7 @@ def environment(tmp_path, monkeypatch):
         override_db,
     )
 
-    monkeypatch.setattr(auth, "throttle", lambda request: None)
+    monkeypatch.setattr(auth, "reserve_attempt", lambda *args: None)
 
     a = TestClient(app, headers=HEADERS)
     b = TestClient(app, headers=HEADERS)

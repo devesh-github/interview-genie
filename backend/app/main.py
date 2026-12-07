@@ -32,8 +32,14 @@ app = FastAPI(
     description="AI Interview Preparation Application",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if os.getenv("IG_PRODUCTION") == "1" else "/docs",
+    redoc_url=None if os.getenv("IG_PRODUCTION") == "1" else "/redoc",
+    openapi_url=None if os.getenv("IG_PRODUCTION") == "1" else "/openapi.json",
 )
 
+
+from app.services.request_limits import RequestLimitMiddleware
+app.add_middleware(RequestLimitMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -55,6 +61,11 @@ async def private_api_responses(request: Request, call_next):
     if request.url.path == "/api" or request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if os.getenv("IG_PRODUCTION") == "1":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 
