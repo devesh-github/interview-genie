@@ -126,6 +126,9 @@ async function request<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !["/auth/login", "/auth/register", "/auth/me"].includes(path)) {
+      window.dispatchEvent(new Event("ig-session-expired"));
+    }
     const error = await response.json().catch(() => ({}));
     const detail = error.detail;
 
@@ -223,6 +226,7 @@ export const api = {
   me: () => request<{id:number;email:string}>("/auth/me"),
   login: (email:string,password:string) => request<{id:number;email:string}>("/auth/login", {method:"POST",body:JSON.stringify({email,password})}),
   register: (email:string,password:string) => request<{id:number;email:string}>("/auth/register", {method:"POST",body:JSON.stringify({email,password})}),
+  deleteAccount: (password: string) => request<{ok:boolean}>("/auth/account", {method:"DELETE",body:JSON.stringify({password})}),
   logout: () => request<{ok:boolean}>("/auth/logout", {method:"POST"}),
   getDashboard: (days: number) => request<DashboardData>(`/analytics/dashboard?days=${days}`),
   getLearningInsights: () => request<LearningInsightsData>("/learning/insights"),

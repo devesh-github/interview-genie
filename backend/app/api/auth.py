@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.models.auth import User, LoginSession
-from app.services.security import reserve_attempt
+from app.services.security import reserve_attempt, AuthLimit
+from app.services.account_service import remove_account, recreation_key
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "ig_session"
@@ -67,6 +68,9 @@ def register(data: Credentials, request: Request, response: Response, db: Sessio
     if os.getenv("IG_ALLOW_REGISTRATION", "1") != "1":
         raise HTTPException(403, "Registration is closed")
     reserve_attempt(db.get_bind(), request, data.email, "register")
+    blocked = db.get(AuthLimit, recreation_key(data.email))
+    if blocked and blocked.expires > int(time.time()):
+        raise HTTPException(429, "Account recreation available tomorrow (UTC)")
     user = User(email=data.email, password_hash=hasher.hash(data.password))
     db.add(user)
     try: db.flush()
@@ -93,5 +97,25 @@ def me(user: User = Depends(require_user)):
 def logout(request: Request, response: Response, user: User = Depends(require_user), db: Session = Depends(get_db)):
     db.execute(delete(LoginSession).where(LoginSession.token_hash == digest(request.cookies[COOKIE])))
     db.commit()
+    response.delete_cookie(COOKIE, path="/", secure=SECURE, httponly=True, samesite="lax")
+    return {"ok": True}
+
+class DeleteAccountInput(BaseModel):
+    password: str = Field(min_length=12, max_length=128)
+
+@router.delete("/account")
+def delete_account(data: DeleteAccountInput, request: Request, response: Response,
+                   user: User = Depends(require_user), db: Session = Depends(get_db)):
+    # Release the read transaction before reserving a separate SQLite write.
+    email = user.email
+    db.commit()
+    reserve_attempt(db.get_bind(), request, email, "delete")
+    try:
+        valid = hasher.verify(user.password_hash, data.password)
+    except VerificationError:
+        valid = False
+    if not valid:
+        raise HTTPException(403, "Incorrect password")
+    remove_account(db, user)
     response.delete_cookie(COOKIE, path="/", secure=SECURE, httponly=True, samesite="lax")
     return {"ok": True}

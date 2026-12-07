@@ -15,7 +15,7 @@ class AuthLimit(Base):
 def reserve_attempt(bind, request, email, action):
     now = int(time.time())
     ip = request.client.host if request.client else "unknown"
-    rules = [("ip", ip, 60, 10), ("account", email, 900, 5)] if action == "login" else [("ip", ip, 3600, 3)]
+    rules = [("ip", ip, 60, 10), ("account", email, 900, 5)] if action in ("login", "delete") else [("ip", ip, 3600, 3)]
     with Session(bind) as db:
         if bind.dialect.name == "sqlite":
             db.execute(text("BEGIN IMMEDIATE"))

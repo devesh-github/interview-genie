@@ -17,6 +17,7 @@ def reserve(user_id, bind=None):
             conn.execute(text("SELECT pg_advisory_xact_lock(48172002)"))
         else:
             raise RuntimeError("Unsupported quota database")
+        conn.execute(text("DELETE FROM ai_usage WHERE day < :day"), {"day": day})
         count = conn.execute(text("SELECT count(*) FROM ai_usage WHERE day=:day"), {"day":day}).scalar_one()
         own = conn.execute(text("SELECT count(*) FROM ai_usage WHERE day=:day AND user_id=:uid"), {"day":day,"uid":user_id}).scalar_one()
         if count >= total or own >= daily:

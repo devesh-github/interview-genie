@@ -39,6 +39,8 @@ app = FastAPI(
 
 
 from app.services.request_limits import RequestLimitMiddleware
+from app.services.account_gate import AccountGateMiddleware
+app.add_middleware(AccountGateMiddleware)
 app.add_middleware(RequestLimitMiddleware)
 
 app.add_middleware(

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import PrivacyNotice from "./components/PrivacyNotice";
 import PerformanceDashboard from "./components/PerformanceDashboard";
 import LearningInsights from "./components/LearningInsights";
 import PracticeSchedule from "./components/PracticeSchedule";
@@ -408,6 +409,19 @@ function App() {
   const [register, setRegister] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  useEffect(() => {
+    const expired = () => { setUser(null); setDeleting(false); setDeletePassword(""); setError("Session expired. Please sign in again."); };
+    window.addEventListener("ig-session-expired", expired);
+    return () => window.removeEventListener("ig-session-expired", expired);
+  }, []);
+  async function removeAccount(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setError("");
+    try { await api.deleteAccount(deletePassword); setUser(null); setDeleting(false); setError("Account deleted."); }
+    catch (e) { setError(getErrorMessage(e)); }
+    finally { setDeletePassword(""); setBusy(false); }
+  }
   useEffect(() => { api.me().then(setUser).catch(() => setUser(null)).finally(() => setLoading(false)); }, []);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError("");
@@ -416,10 +430,18 @@ function App() {
   }
   async function logout() {
     setBusy(true); setError("");
-    try { await api.logout(); setUser(null); } catch(e) { setError(getErrorMessage(e)); } finally { setBusy(false); }
+    try { await api.logout(); setUser(null); setDeleting(false); setDeletePassword(""); } catch(e) { setError(getErrorMessage(e)); } finally { setBusy(false); }
   }
   if (loading) return <p>Checking session…</p>;
-  if (user) return <><div style={{padding:16}}>{user.email} <button disabled={busy} onClick={() => void logout()}>Sign out</button>{error && <p role="alert">{error}</p>}</div><PracticeApp key={user.id}/></>;
-  return <main style={{maxWidth:420,margin:"60px auto",padding:24}}><h1>InterviewGenie</h1><h2>{register ? "Create account" : "Sign in"}</h2><form onSubmit={submit} style={{display:"grid",gap:12}}><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label><label>Password<input type="password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"}/></label><button disabled={busy}>{register?"Register":"Sign in"}</button></form><button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}> {register?"Already registered? Sign in":"Create account"}</button>{error && <p role="alert">{error}</p>}</main>;
+  if (user) return <><div style={{padding:16}}>{user.email} <button disabled={busy} onClick={() => void logout()}>Sign out</button> <button disabled={busy} onClick={() => {setDeleting(!deleting);setDeletePassword("");setError("");}}>Account settings</button>
+    <PrivacyNotice />
+    {deleting && <form onSubmit={removeAccount} style={{display:"grid",gap:12,maxWidth:420}}>
+      <h2>Delete account</h2><p>This permanently removes your active account and practice history. You cannot recreate this email's account until tomorrow (UTC).</p>
+      <label>Confirm password<input type="password" required minLength={12} maxLength={128} autoComplete="current-password" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)}/></label>
+      <label><input type="checkbox" required/> I understand that my account and practice history will be deleted.</label>
+      <button type="submit" disabled={busy}>Permanently delete account</button>
+      <button type="button" disabled={busy} onClick={()=>{setDeleting(false);setDeletePassword("");}}>Cancel</button>
+    </form>}{error && <p role="alert">{error}</p>}</div><PracticeApp key={user.id}/></>;
+  return <main style={{maxWidth:420,margin:"60px auto",padding:24}}><h1>InterviewGenie</h1><h2>{register ? "Create account" : "Sign in"}</h2><form onSubmit={submit} style={{display:"grid",gap:12}}><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label><label>Password<input type="password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"}/></label><button disabled={busy}>{register?"Register":"Sign in"}</button></form><button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}> {register?"Already registered? Sign in":"Create account"}</button>{error && <p role="alert">{error}</p>}<PrivacyNotice /></main>;
 }
 export default App;

@@ -36,7 +36,7 @@ def pg(monkeypatch):
             with Session(engine, expire_on_commit=False) as db:
                 yield db
         monkeypatch.setitem(app.dependency_overrides, get_db, override)
-        monkeypatch.setattr(auth, "throttle", lambda request: None)
+        monkeypatch.setattr(auth, "reserve_attempt", lambda *args: None)
         yield engine
     finally:
         engine.dispose()
@@ -85,3 +85,8 @@ def test_postgres_mock_workflow(pg, monkeypatch):
     headers = {"Origin": "http://localhost:5173", "X-IG-CSRF": "1"}
     with TestClient(app, headers=headers) as a, TestClient(app, headers=headers) as b:
         test_mock_interview_security_and_recovery((a, b, pg), monkeypatch)
+
+
+def test_postgres_account_deletion(pg):
+    from test_account_deletion import exercise
+    exercise(pg)
