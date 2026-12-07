@@ -21,8 +21,8 @@ from app.models import profile, question, answer, evaluation
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.getenv("IG_PRODUCTION") == "1":
-        if not ORIGIN.startswith("https://") or os.getenv("IG_SECURE_COOKIE") != "1" or os.getenv("IG_ENFORCE_QUOTA") != "1" or not os.getenv("IG_DATABASE_PATH"):
-            raise RuntimeError("Production requires HTTPS origin, secure cookies, quota enforcement and persistent database path")
+        if not ORIGIN.startswith("https://") or os.getenv("IG_SECURE_COOKIE") != "1" or os.getenv("IG_ENFORCE_QUOTA") != "1" or engine.dialect.name != "postgresql":
+            raise RuntimeError("Production requires HTTPS origin, secure cookies, quota enforcement and PostgreSQL database URL")
     migrate()
     yield
 

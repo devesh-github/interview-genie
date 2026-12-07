@@ -1,4 +1,4 @@
-﻿"""InterviewGenie database backup and offline recovery."""
+"""InterviewGenie database backup and offline recovery."""
 
 import argparse
 import os
@@ -7,6 +7,9 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+
+if os.getenv("IG_DATABASE_URL") is not None:
+    raise SystemExit("SQLite utility only. Clear IG_DATABASE_URL for local backup or recovery.")
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -4,6 +4,8 @@ import os
 import tempfile
 import pytest
 
+os.environ.pop("IG_DATABASE_URL", None)
+
 _test_database = tempfile.TemporaryDirectory(prefix="ig-tests-")
 os.environ["IG_DATABASE_PATH"] = os.path.join(_test_database.name, "test.db")
 

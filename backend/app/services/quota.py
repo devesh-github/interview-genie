@@ -1,4 +1,4 @@
-"""Persistent SQLite request reservations; failed requests count conservatively."""
+"""Persistent database request reservations; failed requests count conservatively."""
 import os
 from datetime import datetime, timezone
 from fastapi import HTTPException
@@ -11,7 +11,12 @@ def reserve(user_id, bind=None):
     total = int(os.getenv("IG_AI_GLOBAL_DAILY", "12"))
     day = datetime.now(timezone.utc).date().isoformat()
     with bind.begin() as conn:
-        conn.execute(text("BEGIN IMMEDIATE"))
+        if conn.dialect.name == "sqlite":
+            conn.execute(text("BEGIN IMMEDIATE"))
+        elif conn.dialect.name == "postgresql":
+            conn.execute(text("SELECT pg_advisory_xact_lock(48172002)"))
+        else:
+            raise RuntimeError("Unsupported quota database")
         count = conn.execute(text("SELECT count(*) FROM ai_usage WHERE day=:day"), {"day":day}).scalar_one()
         own = conn.execute(text("SELECT count(*) FROM ai_usage WHERE day=:day AND user_id=:uid"), {"day":day,"uid":user_id}).scalar_one()
         if count >= total or own >= daily:

@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateRange(1024,65535)]
     [int]$Port = 8001,
     [switch]$Build,
@@ -6,6 +6,9 @@
 )
 
 $ErrorActionPreference = "Stop"
+if (Test-Path Env:IG_DATABASE_URL) {
+    throw "Local startup only. Clear IG_DATABASE_URL before starting."
+}
 $root = $PSScriptRoot
 $python = Join-Path $root "backend\.venv\Scripts\python.exe"
 

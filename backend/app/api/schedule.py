@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.orm import Session
 from app.api.auth import require_user
 from app.database.session import get_db
@@ -39,6 +40,13 @@ def get_schedule(db: Session = Depends(get_db)):
 @router.put("/schedule")
 def save_schedule(data: ScheduleInput, db: Session = Depends(get_db)):
     values = data.model_dump()
+    dialect = db.get_bind().dialect.name
+    if dialect == "sqlite":
+        insert = sqlite_insert
+    elif dialect == "postgresql":
+        insert = postgres_insert
+    else:
+        raise RuntimeError("Unsupported schedule database")
     db.execute(insert(PracticeSchedule).values(user_id=db.info["user_id"], **values).on_conflict_do_update(index_elements=["user_id"], set_=values))
     db.commit()
     return schedule_status(data)
